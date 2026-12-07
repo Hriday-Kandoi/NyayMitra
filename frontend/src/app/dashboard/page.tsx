@@ -1,11 +1,15 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ProtectedRoute } from "@/components/layout/ProtectedRoute";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
 import { AlertSettings } from "@/components/alerts/AlertSettings";
+import { getTrackedCases } from "@/lib/api/case";
+import { useAuth } from "@/lib/hooks/useAuth";
+import { UserCase } from "@/lib/types";
+import { daysFromToday, parseCourtDate } from "@/lib/utils/formatDate";
 import {
   FileText,
   Calendar,
@@ -16,37 +20,51 @@ import {
 } from "lucide-react";
 
 function DashboardPageContent() {
-  // Mock user data
-  const userName = "Rajesh Kumar";
-  const totalCases = 3;
-  const nextHearing = "April 25, 2026";
-  const daysUntilHearing = 6;
-  const unreadMessages = 2;
+  const { user } = useAuth();
+  const userName = user?.displayName || user?.email?.split("@")[0] || "there";
+  const [cases, setCases] = useState<UserCase[]>([]);
+  const [casesLoading, setCasesLoading] = useState(true);
+  const [casesError, setCasesError] = useState<string | null>(null);
 
-  // Mock stats
+  useEffect(() => {
+    getTrackedCases()
+      .then(setCases)
+      .catch((err: unknown) =>
+        setCasesError(err instanceof Error ? err.message : "Could not load your cases")
+      )
+      .finally(() => setCasesLoading(false));
+  }, []);
+
+  const upcoming = cases
+    .map((c) => ({ c, date: parseCourtDate(c.next_hearing_date) }))
+    .filter((x): x is { c: UserCase; date: Date } => x.date !== null && daysFromToday(x.date) >= 0)
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
+  const next = upcoming[0];
+  const nextDays = next ? daysFromToday(next.date) : null;
+
   const stats = [
     {
       icon: FileText,
-      label: "Total Cases",
-      value: totalCases,
+      label: "Tracked Cases",
+      value: casesLoading ? "…" : cases.length,
       color: "#E07B39",
       bgColor: "#FFF0E8",
+      subtext: cases.length === 0 && !casesLoading ? "Track a case from Search Cases" : undefined,
     },
     {
       icon: Clock,
       label: "Next Hearing",
-      value: `${daysUntilHearing}d away`,
+      value: next ? (nextDays === 0 ? "Today" : `${nextDays}d away`) : "—",
       color: "#1A2744",
       bgColor: "#EEF1F8",
-      subtext: nextHearing,
+      subtext: next ? next.date.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) : "No upcoming hearing",
     },
     {
-      icon: MessageSquare,
-      label: "Messages",
-      value: unreadMessages,
+      icon: Calendar,
+      label: "Hearings in next 30 days",
+      value: casesLoading ? "…" : upcoming.filter((x) => daysFromToday(x.date) <= 30).length,
       color: "#6B7A9A",
       bgColor: "#EEF1F8",
-      subtext: "Unread",
     },
   ];
 
@@ -75,31 +93,6 @@ function DashboardPageContent() {
       title: "Help & Support",
       description: "Get answers to common questions",
       href: "#",
-    },
-  ];
-
-  // Recent activity
-  const recentActivity = [
-    {
-      type: "case_update",
-      title: "Hearing Scheduled",
-      description: "Case AP27K123456789012345 has a hearing on April 25, 2026",
-      timestamp: "2 days ago",
-      icon: Calendar,
-    },
-    {
-      type: "message",
-      title: "New Message",
-      description: "Your AI advisor has responded to your legal query",
-      timestamp: "1 day ago",
-      icon: MessageSquare,
-    },
-    {
-      type: "document",
-      title: "Document Added",
-      description: "Order document uploaded for your case",
-      timestamp: "3 days ago",
-      icon: FileText,
     },
   ];
 
@@ -188,43 +181,66 @@ function DashboardPageContent() {
           </div>
         </div>
 
-        {/* Recent Activity */}
+        {/* Your cases */}
         <div className="space-y-4">
           <div className="flex justify-between items-center">
-            <h2 className="text-2xl font-bold text-[#1A2744]">Recent Activity</h2>
-            <Link href="#">
+            <h2 className="text-2xl font-bold text-[#1A2744]">Your Cases</h2>
+            <Link href="/case">
               <Button variant="ghost" size="sm">
-                View All
+                Track a case
               </Button>
             </Link>
           </div>
+          {casesLoading && <p className="text-sm text-[#6B7A9A]">Loading your cases…</p>}
+          {casesError && (
+            <p className="text-sm text-[#6B7A9A]">
+              Sign in with your NyayMitra account to see tracked cases ({casesError}).
+            </p>
+          )}
+          {!casesLoading && !casesError && cases.length === 0 && (
+            <Card>
+              <CardContent className="pt-6 text-sm text-[#6B7A9A]">
+                You are not tracking any cases yet. Search your case by CNR number and press
+                &quot;Track this case&quot; to get hearing reminders here.
+              </CardContent>
+            </Card>
+          )}
           <div className="space-y-3">
-            {recentActivity.map((activity, idx) => {
-              const IconComponent = activity.icon;
+            {cases.map((c) => {
+              const d = parseCourtDate(c.next_hearing_date);
+              const days = d ? daysFromToday(d) : null;
               return (
-                <Card key={idx} hoverable>
+                <Card key={c.id} hoverable>
                   <CardContent className="pt-6">
-                    <div className="flex gap-4">
-                      <div className="w-12 h-12 rounded-xl bg-[#EEF1F8] flex items-center justify-center flex-shrink-0">
-                        <IconComponent
-                          size={20}
-                          className="text-[#E07B39]"
-                        />
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="min-w-0">
+                        <h3 className="font-semibold text-[#1A2744]">
+                          {c.case_type} · {c.filing_number}
+                        </h3>
+                        <p className="text-sm text-[#6B7A9A]">
+                          {c.court_name} · CNR {c.cnr_number}
+                        </p>
+                        <p className="text-sm text-[#1A2744]">
+                          {c.petitioner} vs {c.respondent}
+                        </p>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex justify-between items-start gap-4">
-                          <div>
-                            <h3 className="font-semibold text-[#1A2744] mb-1">
-                              {activity.title}
-                            </h3>
-                            <p className="text-sm text-[#6B7A9A]">
-                              {activity.description}
-                            </p>
-                          </div>
-                          <p className="text-xs text-[#6B7A9A] whitespace-nowrap">
-                            {activity.timestamp}
-                          </p>
-                        </div>
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${
+                            days !== null && days >= 0 && days <= 3
+                              ? "bg-[#E07B39] text-white"
+                              : "bg-[#EEF1F8] text-[#1A2744]"
+                          }`}
+                        >
+                          {d
+                            ? `Hearing ${d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`
+                            : "No hearing date"}
+                        </span>
+                        <Link href={`/chat?cnr=${encodeURIComponent(c.cnr_number)}`}>
+                          <Button size="sm" variant="outline">
+                            Ask AI
+                          </Button>
+                        </Link>
                       </div>
                     </div>
                   </CardContent>

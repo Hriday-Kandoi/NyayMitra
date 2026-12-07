@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { fetchCase } from "@/lib/api/case";
+import { fetchCase, trackCase } from "@/lib/api/case";
+import { formatCourtDate } from "@/lib/utils/formatDate";
 import { CaseResponse } from "@/lib/types";
 import { ProtectedRoute } from "@/components/layout/ProtectedRoute";
 import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/Card";
@@ -15,6 +16,21 @@ function CaseSearchPageContent() {
   const [caseData, setCaseData] = useState<CaseResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [trackState, setTrackState] = useState<"idle" | "saving" | "tracked">("idle");
+  const [trackError, setTrackError] = useState<string | null>(null);
+
+  const handleTrack = async () => {
+    if (!caseData) return;
+    setTrackState("saving");
+    setTrackError(null);
+    try {
+      await trackCase(caseData);
+      setTrackState("tracked");
+    } catch (err: unknown) {
+      setTrackState("idle");
+      setTrackError(err instanceof Error ? err.message : "Could not track this case");
+    }
+  };
 
   const handleFetchCase = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,6 +41,8 @@ function CaseSearchPageContent() {
     try {
       const data: CaseResponse = await fetchCase(cnrNumber);
       setCaseData(data);
+      setTrackState("idle");
+      setTrackError(null);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Failed to fetch case";
       setError(message);
@@ -134,7 +152,7 @@ function CaseSearchPageContent() {
                       Filing Date
                     </h3>
                     <p className="text-lg font-semibold text-[#1A2744]">
-                      {new Date(caseData.filing_date).toLocaleDateString("en-IN")}
+                      {formatCourtDate(caseData.filing_date, caseData.filing_date)}
                     </p>
                   </div>
                   <div className="space-y-2">
@@ -151,9 +169,7 @@ function CaseSearchPageContent() {
                       Next Hearing
                     </h3>
                     <p className="text-lg font-semibold text-[#E07B39]">
-                      {caseData.next_hearing_date
-                        ? new Date(caseData.next_hearing_date).toLocaleDateString("en-IN")
-                        : "Not scheduled"}
+                      {formatCourtDate(caseData.next_hearing_date, "Not scheduled")}
                     </p>
                   </div>
                 </div>
@@ -195,7 +211,7 @@ function CaseSearchPageContent() {
                           <div className="flex items-center gap-2">
                             <Calendar size={16} className="text-[#E07B39]" />
                             <p className="font-semibold text-[#1A2744]">
-                              {new Date(hearing.date).toLocaleDateString("en-IN")}
+                              {formatCourtDate(hearing.date, hearing.date)}
                             </p>
                           </div>
                           <p className="text-[#6B7A9A]">{hearing.purpose}</p>
@@ -216,7 +232,23 @@ function CaseSearchPageContent() {
                 )}
               </CardContent>
 
-              <CardFooter className="flex gap-3">
+              {trackError && (
+                <p className="px-6 pb-2 text-sm text-red-600">{trackError}</p>
+              )}
+              <CardFooter className="flex flex-col gap-3 sm:flex-row">
+                <Button
+                  variant="outline"
+                  size="lg"
+                  fullWidth
+                  disabled={trackState !== "idle"}
+                  onClick={handleTrack}
+                >
+                  {trackState === "tracked"
+                    ? "Tracking ✓ (see Dashboard)"
+                    : trackState === "saving"
+                      ? "Saving..."
+                      : "Track this case"}
+                </Button>
                 <Button
                   variant="secondary"
                   size="lg"

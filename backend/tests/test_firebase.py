@@ -113,3 +113,45 @@ def test_get_case_found(monkeypatch, signed_in):
 def test_get_case_missing_is_404(monkeypatch, signed_in):
     monkeypatch.setattr(case_router, "db", FakeRef(None))
     assert client.get("/api/cases/nope").status_code == 404
+
+
+class CreateRef(FakeRef):
+    """Fake for POST /api/cases: remembers what was set per document id."""
+
+    def __init__(self):
+        super().__init__(None)
+        self.saved = {}
+        self._id = None
+
+    def document(self, doc_id):
+        self._id = doc_id
+        return self
+
+    def get(self):
+        return FakeDoc(self.saved.get(self._id))
+
+    def set(self, data):
+        self.saved[self._id] = data
+
+    @property
+    def id(self):
+        return self._id
+
+
+def test_tracking_same_case_twice_is_409(monkeypatch, signed_in):
+    ref = CreateRef()
+    monkeypatch.setattr(case_router, "db", ref)
+    body = dict(CASE, cnr_number="dlhc010012342024 ")
+    first = client.post("/api/cases", json=body)
+    assert first.status_code == 200, first.text
+    assert first.json()["id"] == "DLHC010012342024"
+    assert client.post("/api/cases", json=body).status_code == 409
+
+
+def test_mock_case_always_has_upcoming_hearing():
+    from datetime import date
+
+    from backend.services.case.ecourts import get_mock_case
+
+    mock = get_mock_case("X")
+    assert date.fromisoformat(mock.next_hearing_date) > date.today()

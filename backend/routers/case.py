@@ -246,9 +246,11 @@ async def create_case(
             "updated_at": now
         }
         
-        # Firestore will auto-generate the document ID
+        # The CNR number is the document ID, so the same case can't be tracked twice
         cases_ref = db.collection("users").document(uid).collection("cases")
-        doc_ref = cases_ref.document()  # Auto-generate ID
+        doc_ref = cases_ref.document(case_request.cnr_number.strip().upper())
+        if doc_ref.get().exists:
+            raise HTTPException(status_code=409, detail="You are already tracking this case")
         doc_ref.set(case_data)
         
         # Return created case with ID

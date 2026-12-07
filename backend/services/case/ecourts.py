@@ -1,4 +1,5 @@
 import httpx
+from datetime import date, timedelta
 from typing import Optional
 from backend.models.case import CaseResponse, HearingDate
 from backend.core.config import config
@@ -71,31 +72,36 @@ def get_mock_case(cnr_number: str) -> CaseResponse:
     """
     Returns mock data for development and testing
     when eCourts API key is not available.
+    Dates are relative to today so the demo always has an upcoming hearing.
     """
+    today = date.today()
+    next_hearing = (today + timedelta(days=3)).isoformat()
+    last_hearing = (today - timedelta(days=25)).isoformat()
+    first_hearing = (today - timedelta(days=60)).isoformat()
     return CaseResponse(
         cnr_number=cnr_number,
         case_type="Criminal Revision",
         filing_number="CRL/1847/2023",
-        filing_date="04-06-2023",
+        filing_date="2023-06-04",
         registration_number="CRL/1847/2023",
-        registration_date="05-06-2023",
+        registration_date="2023-06-05",
         court_name="Orissa High Court",
         court_number="Court No. 3",
         judge_name="Hon. Justice D.K. Patra",
         petitioner="Ramesh Kumar Sharma",
         respondent="State of Odisha",
         status="Active",
-        next_hearing_date="28-03-2026",
+        next_hearing_date=next_hearing,
         hearing_history=[
             HearingDate(
-                date="12-02-2026",
+                date=last_hearing,
                 purpose="Bail Application",
-                next_date="28-03-2026"
+                next_date=next_hearing
             ),
             HearingDate(
-                date="10-01-2026",
+                date=first_hearing,
                 purpose="First Hearing",
-                next_date="12-02-2026"
+                next_date=last_hearing
             )
         ],
         last_order="Bail application adjourned. Petitioner counsel to file additional affidavit."
