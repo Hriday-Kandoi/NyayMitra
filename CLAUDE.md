@@ -21,7 +21,7 @@ plain-language summaries of uploaded legal documents, and hearing reminders.
 
 ## Stack (current)
 
-- Backend: FastAPI, Python 3.11, Pydantic v2, httpx, firebase-admin.
+- Backend: FastAPI, Python 3.12 (3.11 works locally; Vercel runs 3.12+), Pydantic v2, httpx, firebase-admin.
 - AI: **`google-genai` SDK** (`from google import genai`). The old
   `google-generativeai` package is deprecated; do not add it back.
   Model ids come from config (`GEMINI_MODEL`, `GEMINI_MODEL_PRO`), never hard-coded

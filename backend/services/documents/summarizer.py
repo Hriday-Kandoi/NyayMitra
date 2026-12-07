@@ -7,7 +7,7 @@ from pydantic import ValidationError
 from backend.models.document import DocumentSummary
 from backend.services.ai.gemini import DISCLAIMER, summarize_document
 
-MAX_BYTES = 10 * 1024 * 1024  # 10 MB
+MAX_BYTES = 4 * 1024 * 1024  # 4 MB: Vercel caps request bodies at 4.5 MB
 
 ALLOWED_TYPES = {
     "application/pdf": b"%PDF",
@@ -35,7 +35,7 @@ def validate_upload(data: bytes, declared_type: Optional[str]) -> str:
     if not data:
         raise DocumentError("The file is empty.")
     if len(data) > MAX_BYTES:
-        raise DocumentError("The file is larger than 10 MB.")
+        raise DocumentError("The file is larger than 4 MB.")
     return detect_mime_type(data, declared_type)
 
 
