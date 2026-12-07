@@ -98,3 +98,31 @@ export interface AIAnalysis {
   recommendations: string[];
   riskFactors?: string[];
 }
+
+/**
+ * Documents (POST /documents/summarize)
+ */
+export type SummaryLanguage = "en" | "hi";
+
+export interface DocumentDeadline {
+  date: string | null;
+  description: string;
+}
+
+export interface DocumentSummary {
+  document_type: string;
+  title: string;
+  summary: string;
+  key_points: string[];
+  parties: string[];
+  deadlines: DocumentDeadline[];
+  next_steps: string[];
+  disclaimer: string;
+}
+
+export interface DocumentSummaryResponse {
+  success: boolean;
+  file_name: string;
+  language: SummaryLanguage;
+  summary: DocumentSummary;
+}

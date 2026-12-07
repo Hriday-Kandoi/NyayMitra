@@ -117,3 +117,44 @@ async def generate_json(prompt: str, model: Optional[str] = None) -> dict[str, A
     except json.JSONDecodeError:
         return {}
     return data if isinstance(data, dict) else {}
+
+
+DOCUMENT_PROMPT = """Read the attached Indian legal document (it may be an FIR, summons,
+legal notice, court order, chargesheet, agreement or similar) and explain it to a
+non-lawyer.
+
+Return JSON with exactly these keys:
+- document_type: string (e.g. "FIR", "Summons", "Legal notice", "Court order")
+- title: short title
+- summary: 3 to 6 plain sentences on what the document says and what it means for the reader
+- key_points: list of strings (sections of law cited, amounts, allegations, orders)
+- parties: list of strings, each "Name: role"
+- deadlines: list of {{"date": string or null, "description": string}} for every date by which
+  someone must act or appear
+- next_steps: list of practical steps the reader can take (information, not advice)
+
+Write every value in {language}. If the file is not a legal document or is unreadable,
+set document_type to "Unknown" and explain in summary. Do not invent facts that are
+not in the document."""
+
+LANGUAGE_NAMES = {"en": "simple English", "hi": "simple Hindi (Devanagari script)"}
+
+
+async def summarize_document(data: bytes, mime_type: str, language: str = "en") -> dict[str, Any]:
+    """Plain-language summary of a PDF or image, as a dict (empty if the model output is unusable)."""
+    response = await get_client().aio.models.generate_content(
+        model=config.GEMINI_MODEL,
+        contents=[
+            types.Part.from_bytes(data=data, mime_type=mime_type),
+            DOCUMENT_PROMPT.format(language=LANGUAGE_NAMES.get(language, LANGUAGE_NAMES["en"])),
+        ],
+        config=types.GenerateContentConfig(
+            system_instruction=SYSTEM_PROMPT,
+            response_mime_type="application/json",
+        ),
+    )
+    try:
+        parsed = json.loads(response.text or "")
+    except json.JSONDecodeError:
+        return {}
+    return parsed if isinstance(parsed, dict) else {}
