@@ -153,3 +153,29 @@ export interface AlertSettings {
   email: string | null;
   days_before: number[];
 }
+
+/**
+ * A case the user tracks (backend: users/{uid}/cases, /api/cases). snake_case like the API.
+ */
+export interface UserCase {
+  id: string;
+  cnr_number: string;
+  case_type: string;
+  filing_number: string;
+  filing_date: string;
+  court_name: string;
+  petitioner: string;
+  respondent: string;
+  status: string;
+  next_hearing_date?: string | null;
+  notes?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface UserCaseListResponse {
+  success: boolean;
+  count: number;
+  data: UserCase[];
+  error?: string | null;
+}
