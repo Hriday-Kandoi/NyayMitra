@@ -16,5 +16,12 @@ out/
 .swc/
 tsconfig.tsbuildinfo
 *.tsbuildinfo
-package-lock.json
 
+
+# Claude Code local overrides
+.claude/settings.local.json
+
+# Firebase service account keys
+*firebase-adminsdk*.json
+serviceAccount*.json
+backend/venv/
