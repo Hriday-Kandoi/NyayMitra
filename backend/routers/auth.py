@@ -3,34 +3,11 @@ from pydantic import BaseModel
 from typing import Optional
 from backend.models.user import UserProfile
 from backend.core.config import config
-import firebase_admin
-from firebase_admin import credentials, auth, firestore
+from firebase_admin import auth, firestore
 
-# Initialize Firebase Admin SDK if not already done
-FIREBASE_ENABLED = False
-if not firebase_admin._apps:
-    try:
-        # Try to initialize if we have valid credentials
-        if hasattr(config, 'FIREBASE_SERVICE_ACCOUNT_KEY_PATH') and config.FIREBASE_SERVICE_ACCOUNT_KEY_PATH:
-            cred = credentials.Certificate(config.FIREBASE_SERVICE_ACCOUNT_KEY_PATH)
-            firebase_admin.initialize_app(cred)
-            FIREBASE_ENABLED = True
-            print("✓ Firebase Admin SDK initialized successfully")
-        else:
-            print("⚠ Firebase service account key not configured - using mock mode for auth")
-    except Exception as e:
-        print(f"⚠ Firebase initialization skipped: {str(e)}")
-
+# Firebase is initialised once in backend/core/firebase.py
+from backend.core.firebase import FIREBASE_ENABLED, get_db, verify_firebase_token
 router = APIRouter(prefix="/auth", tags=["Auth"])
-
-# Safe Firestore client getter
-def get_db():
-    if not FIREBASE_ENABLED:
-        return None
-    try:
-        return firestore.client()
-    except Exception:
-        return None
 
 db = get_db()
 
@@ -77,7 +54,7 @@ async def verify_token(request: VerifyTokenRequest):
         user_doc = db.collection("users").document(uid).get()
         role = None
 
-        if user_doc.exists():
+        if user_doc.exists:
             role = user_doc.get("role")
 
         # Create user profile response
@@ -143,7 +120,7 @@ async def get_user_profile(id_token: str = Header(None)):
         # Get user document from Firestore
         user_doc = db.collection("users").document(uid).get()
 
-        if not user_doc.exists():
+        if not user_doc.exists:
             raise HTTPException(
                 status_code=404,
                 detail="User profile not found"

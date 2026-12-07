@@ -5,33 +5,12 @@ from datetime import datetime
 from backend.models.case import CaseSearchRequest, CaseSearchResponse, CaseResponse, HearingDate
 from backend.services.case.ecourts import fetch_case_by_cnr, get_mock_case
 from backend.core.config import config
-import firebase_admin
-from firebase_admin import credentials, auth, firestore
+from firebase_admin import auth, firestore
 
 # ============================================================================
-# FIREBASE INITIALIZATION
+# FIREBASE (initialised once in backend/core/firebase.py)
 # ============================================================================
-FIREBASE_ENABLED = False
-if not firebase_admin._apps:
-    try:
-        if hasattr(config, 'FIREBASE_SERVICE_ACCOUNT_KEY_PATH') and config.FIREBASE_SERVICE_ACCOUNT_KEY_PATH:
-            cred = credentials.Certificate(config.FIREBASE_SERVICE_ACCOUNT_KEY_PATH)
-            firebase_admin.initialize_app(cred)
-            FIREBASE_ENABLED = True
-            print("✓ Firebase Admin SDK initialized successfully")
-        else:
-            print("⚠ Firebase service account key not configured - using mock mode for auth")
-    except Exception as e:
-        print(f"⚠ Firebase initialization skipped: {str(e)}")
-
-def get_db():
-    """Safe Firestore client getter"""
-    if not FIREBASE_ENABLED:
-        return None
-    try:
-        return firestore.client()
-    except Exception:
-        return None
+from backend.core.firebase import FIREBASE_ENABLED, get_db, verify_firebase_token
 
 db = get_db()
 
@@ -96,71 +75,6 @@ class CaseListResponse(BaseModel):
 # ============================================================================
 # HELPER FUNCTIONS
 # ============================================================================
-async def verify_firebase_token(authorization: Optional[str] = Header(None)) -> str:
-    """
-    Extract and verify Firebase ID token from Authorization header.
-    Returns the user UID if token is valid.
-    
-    Header format: Authorization: Bearer <id_token>
-    """
-    if not authorization:
-        raise HTTPException(
-            status_code=401,
-            detail="Authorization header is required"
-        )
-    
-    try:
-        # Extract token from "Bearer <token>" format
-        parts = authorization.split()
-        if len(parts) != 2 or parts[0].lower() != "bearer":
-            raise HTTPException(
-                status_code=401,
-                detail="Invalid Authorization header format. Use: Bearer <token>"
-            )
-        
-        id_token = parts[1]
-        
-        if not FIREBASE_ENABLED:
-            raise HTTPException(
-                status_code=503,
-                detail="Firebase is not configured"
-            )
-        
-        # Verify the token
-        decoded_token = auth.verify_id_token(id_token)
-        uid = decoded_token.get("uid")
-        
-        if not uid:
-            raise HTTPException(
-                status_code=401,
-                detail="Invalid token: no UID found"
-            )
-        
-        return uid
-    
-    except auth.InvalidIdTokenError:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid or malformed token"
-        )
-    except auth.ExpiredIdTokenError:
-        raise HTTPException(
-            status_code=401,
-            detail="Token has expired"
-        )
-    except auth.RevokedIdTokenError:
-        raise HTTPException(
-            status_code=401,
-            detail="Token has been revoked"
-        )
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(
-            status_code=401,
-            detail=f"Token verification failed: {str(e)}"
-        )
-
 # ============================================================================
 # EXISTING ENDPOINTS: eCourts Case Lookup
 # ============================================================================
@@ -284,7 +198,7 @@ async def get_single_case(case_id: str, uid: str = Depends(verify_firebase_token
         case_ref = db.collection("users").document(uid).collection("cases").document(case_id)
         doc = case_ref.get()
         
-        if not doc.exists():
+        if not doc.exists:
             raise HTTPException(
                 status_code=404,
                 detail=f"Case {case_id} not found"
@@ -374,7 +288,7 @@ async def update_case(
         case_ref = db.collection("users").document(uid).collection("cases").document(case_id)
         
         # Check if case exists
-        if not case_ref.get().exists():
+        if not case_ref.get().exists:
             raise HTTPException(
                 status_code=404,
                 detail=f"Case {case_id} not found"
@@ -430,7 +344,7 @@ async def delete_case(
         case_ref = db.collection("users").document(uid).collection("cases").document(case_id)
         
         # Check if case exists
-        if not case_ref.get().exists():
+        if not case_ref.get().exists:
             raise HTTPException(
                 status_code=404,
                 detail=f"Case {case_id} not found"
