@@ -25,7 +25,7 @@ export function DocumentUploader({ onSubmit, isLoading }: DocumentUploaderProps)
       return;
     }
     if (candidate.size > MAX_UPLOAD_BYTES) {
-      setError("That file is larger than 10 MB.");
+      setError("That file is larger than 4 MB.");
       return;
     }
     setError(null);
@@ -55,7 +55,7 @@ export function DocumentUploader({ onSubmit, isLoading }: DocumentUploaderProps)
         <p className="font-semibold text-[#1A2744]">
           {file ? file.name : "Drop your FIR, summons or notice here, or click to choose"}
         </p>
-        <p className="mt-1 text-sm text-[#6B7A9A]">PDF, JPG, PNG or WEBP, up to 10 MB</p>
+        <p className="mt-1 text-sm text-[#6B7A9A]">PDF, JPG, PNG or WEBP, up to 4 MB</p>
       </button>
       <input
         ref={inputRef}

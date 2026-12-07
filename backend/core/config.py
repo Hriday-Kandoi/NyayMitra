@@ -22,6 +22,17 @@ class Config:
     INDIANKANOON_API_TOKEN: str = os.getenv("INDIANKANOON_API_TOKEN", "")
 
     # App
+    # Comma-separated browser origins allowed to call the API, e.g. https://nyaymitra.vercel.app
+    CORS_ORIGINS: list[str] = [
+        o.strip()
+        for o in os.getenv(
+            "CORS_ORIGINS",
+            "http://localhost:3000,http://localhost:3001,http://localhost:3002,http://localhost:3003",
+        ).split(",")
+        if o.strip()
+    ]
+    # Optional regex for extra origins, e.g. Vercel preview URLs: https://nyaymitra-.*\.vercel\.app
+    CORS_ORIGIN_REGEX: str = os.getenv("CORS_ORIGIN_REGEX", "")
     API_URL: str = os.getenv("NEXT_PUBLIC_API_URL", "http://localhost:8000")
     ENV: str = os.getenv("NODE_ENV", "development")
 

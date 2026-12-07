@@ -1,0 +1,20 @@
+# Used by Vercel to build the backend (FastAPI) as one function.
+# Keep [project].dependencies in sync with backend/requirements.txt
+# (backend/tests/test_deploy_config.py checks this).
+[project]
+name = "nyaymitra-backend"
+version = "1.0.0"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi==0.135.1",
+    "uvicorn[standard]==0.41.0",
+    "pydantic==2.12.5",
+    "python-dotenv==1.2.2",
+    "httpx==0.28.1",
+    "firebase-admin==7.2.0",
+    "google-genai==3.7.0",
+    "python-multipart==0.0.20",
+]
+
+[tool.vercel]
+entrypoint = "backend.main:app"
