@@ -1,3 +1,4 @@
+import { authHeaders } from "@/lib/api/authHeaders";
 import { DocumentSummaryResponse, SummaryLanguage } from "@/lib/types";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -16,6 +17,7 @@ export async function summarizeDocument(
 
   const response = await fetch(`${API_BASE}/documents/summarize`, {
     method: "POST",
+    headers: await authHeaders(),
     body: form,
   });
 

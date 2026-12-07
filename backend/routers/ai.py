@@ -13,6 +13,7 @@ from firebase_admin import auth, firestore
 # FIREBASE (initialised once in backend/core/firebase.py)
 # ============================================================================
 from backend.core.firebase import FIREBASE_ENABLED, get_db, verify_firebase_token
+from backend.core.rate_limit import CHAT_LIMIT, limited_user
 
 db = get_db()
 
@@ -81,7 +82,7 @@ class AIAnalysisResponse(BaseModel):
 # EXISTING ENDPOINTS (eCourts)
 # ============================================================================
 @router.post("/chat")
-async def chat(request: ChatRequest):
+async def chat(request: ChatRequest, uid: str = Depends(limited_user(CHAT_LIMIT))):
     """
     Stream a response from Gemini.
     Optionally grounded in a specific case context.

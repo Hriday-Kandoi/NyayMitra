@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Header, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from typing import Optional, List
 from datetime import datetime
 from backend.models.lawyer import LawyerProfile, Booking, BookingRequest, Review
@@ -158,6 +158,8 @@ async def get_lawyers(
             "count": len(lawyers),
         }
 
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -219,27 +221,21 @@ async def get_available_slots(lawyer_id: str, date: str):
 
         return {"success": True, "data": available_slots}
 
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.post("/bookings")
 async def create_booking(
-    booking: BookingRequest, id_token: str = Header(None)
+    booking: BookingRequest, client_uid: str = Depends(verify_firebase_token)
 ):
     """
     Create a new booking for lawyer consultation.
     """
-    if not id_token:
-        raise HTTPException(status_code=401, detail="Authorization required")
-
     try:
         # Verify the token
-        decoded_token = auth.verify_id_token(id_token)
-        client_uid = decoded_token.get("uid")
-
-        if not client_uid:
-            raise HTTPException(status_code=401, detail="Invalid token")
 
         # Check if lawyer exists
         lawyer_doc = db.collection("lawyers").document(booking.lawyer_id).get()
@@ -290,8 +286,6 @@ async def create_booking(
             },
         }
 
-    except auth.InvalidIdTokenError:
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
     except HTTPException:
         raise
     except Exception as e:
@@ -299,19 +293,11 @@ async def create_booking(
 
 
 @router.get("/bookings")
-async def get_user_bookings(id_token: str = Header(None)):
+async def get_user_bookings(client_uid: str = Depends(verify_firebase_token)):
     """
     Get all bookings for authenticated user.
     """
-    if not id_token:
-        raise HTTPException(status_code=401, detail="Authorization required")
-
     try:
-        decoded_token = auth.verify_id_token(id_token)
-        client_uid = decoded_token.get("uid")
-
-        if not client_uid:
-            raise HTTPException(status_code=401, detail="Invalid token")
 
         docs = (
             db.collection("bookings")
@@ -328,26 +314,19 @@ async def get_user_bookings(id_token: str = Header(None)):
 
         return {"success": True, "data": bookings}
 
-    except auth.InvalidIdTokenError:
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.delete("/bookings/{booking_id}")
-async def cancel_booking(booking_id: str, id_token: str = Header(None)):
+async def cancel_booking(booking_id: str, client_uid: str = Depends(verify_firebase_token)):
     """
     Cancel a booking.
     """
-    if not id_token:
-        raise HTTPException(status_code=401, detail="Authorization required")
-
     try:
-        decoded_token = auth.verify_id_token(id_token)
-        user_uid = decoded_token.get("uid")
-
-        if not user_uid:
-            raise HTTPException(status_code=401, detail="Invalid token")
+        user_uid = client_uid
 
         # Get booking
         booking_doc = db.collection("bookings").document(booking_id).get()
@@ -373,8 +352,6 @@ async def cancel_booking(booking_id: str, id_token: str = Header(None)):
 
         return {"success": True, "message": "Booking cancelled successfully"}
 
-    except auth.InvalidIdTokenError:
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
     except HTTPException:
         raise
     except Exception as e:
@@ -386,23 +363,14 @@ async def submit_review(
     lawyer_id: str,
     rating: int,
     comment: str,
-    id_token: str = Header(None),
+    client_uid: str = Depends(verify_firebase_token),
 ):
     """
     Submit a review for a lawyer.
     """
-    if not id_token:
-        raise HTTPException(status_code=401, detail="Authorization required")
-
     try:
         if rating < 1 or rating > 5:
             raise HTTPException(status_code=400, detail="Rating must be between 1-5")
-
-        decoded_token = auth.verify_id_token(id_token)
-        client_uid = decoded_token.get("uid")
-
-        if not client_uid:
-            raise HTTPException(status_code=401, detail="Invalid token")
 
         # Check if lawyer exists
         lawyer_doc = db.collection("lawyers").document(lawyer_id).get()
@@ -450,8 +418,6 @@ async def submit_review(
             "review_id": review_ref.id,
         }
 
-    except auth.InvalidIdTokenError:
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
     except HTTPException:
         raise
     except Exception as e:

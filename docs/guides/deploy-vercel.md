@@ -43,4 +43,11 @@ Deploy the **backend first**, because the frontend needs its URL.
 
 - Uploads are capped at 4 MB (Vercel's request body limit is 4.5 MB).
 - Each API request can run up to 60 s (`vercel.json`); AI answers stream well within that.
+- Chat, document summaries and judgment search need a signed-in user once Firebase is configured, and are rate limited per user.
 - Never paste keys into the repo. They live only in Vercel's Environment Variables and your local `.env` files.
+
+## 3. Lock down Firestore
+
+Firebase console → Firestore Database → **Rules** → replace everything with the contents of
+`firestore.rules` from the repo → **Publish**. Without this, Firestore may be left in
+"test mode", where anyone can read and write every user's data.
