@@ -21,6 +21,11 @@ class Config:
     ECOURTS_API_KEY: str = os.getenv("ECOURTS_API_KEY", "")
     INDIANKANOON_API_TOKEN: str = os.getenv("INDIANKANOON_API_TOKEN", "")
 
+    # Hearing reminders
+    CRON_SECRET: str = os.getenv("CRON_SECRET", "")  # Vercel sends it as a Bearer token to cron routes
+    RESEND_API_KEY: str = os.getenv("RESEND_API_KEY", "")
+    REMINDER_FROM_EMAIL: str = os.getenv("REMINDER_FROM_EMAIL", "NyayMitra <onboarding@resend.dev>")
+
     # App
     # Comma-separated browser origins allowed to call the API, e.g. https://nyaymitra.vercel.app
     CORS_ORIGINS: list[str] = [

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ProtectedRoute } from "@/components/layout/ProtectedRoute";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
+import { AlertSettings } from "@/components/alerts/AlertSettings";
 import {
   FileText,
   Calendar,
@@ -232,6 +233,13 @@ function DashboardPageContent() {
             })}
           </div>
         </div>
+
+        {/* Hearing reminders */}
+        <Card>
+          <CardContent className="pt-6">
+            <AlertSettings />
+          </CardContent>
+        </Card>
 
         {/* CTA Section */}
         <Card className="border-l-4 border-[#E07B39]">
