@@ -3,7 +3,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from typing import Optional, List
 from datetime import datetime
-from backend.services.ai.gemini import chat_with_gemini
+from backend.services.ai.gemini import chat_with_gemini, generate_json
 from backend.services.case.ecourts import get_mock_case
 from backend.core.config import config
 import firebase_admin
@@ -445,21 +445,9 @@ Please analyze this Indian court case and provide:
 Format your response as JSON with keys: caseStrength, keyLegalIssues (array), recommendedNextSteps (array), estimatedTimeline.
 This is legal information only, not legal advice."""
         
-        # Get analysis from Gemini
-        full_response = ""
-        async for chunk in chat_with_gemini(
-            user_message=case_context,
-            case=None,
-            conversation_history=[]
-        ):
-            full_response += chunk
-        
-        # Parse the response (assumes JSON format)
-        import json
-        try:
-            analysis_data = json.loads(full_response)
-        except json.JSONDecodeError:
-            # If response is not JSON, extract information manually
+        # Get structured analysis from Gemini (JSON mode)
+        analysis_data = await generate_json(case_context)
+        if not analysis_data:
             analysis_data = {
                 "caseStrength": "Unable to parse",
                 "keyLegalIssues": ["See raw analysis"],
