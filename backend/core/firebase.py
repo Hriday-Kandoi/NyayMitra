@@ -92,3 +92,17 @@ async def verify_firebase_token(authorization: Optional[str] = Header(None)) -> 
     if not uid:
         raise HTTPException(status_code=401, detail="Invalid token: no UID found")
     return uid
+
+
+async def current_user(authorization: Optional[str] = Header(None)) -> str:
+    """Signed-in user's uid for routes that cost money (AI, uploads, search).
+
+    Local development without Firebase credentials stays open ("anonymous") so the
+    app can be tried without setup; anywhere else a missing Firebase config is a 503,
+    never a silently open API.
+    """
+    if not FIREBASE_ENABLED:
+        if config.is_development:
+            return "anonymous"
+        raise HTTPException(status_code=503, detail="Sign-in is not configured on the server")
+    return await verify_firebase_token(authorization)

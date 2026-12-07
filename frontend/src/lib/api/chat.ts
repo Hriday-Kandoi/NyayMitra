@@ -1,3 +1,4 @@
+import { jsonAuthHeaders } from "@/lib/api/authHeaders";
 import { ChatMessage, ChatRequest, AIAnalysis, ApiResponse } from "@/lib/types";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -8,9 +9,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 export async function getChatHistory(caseId: string): Promise<ChatMessage[]> {
   const response = await fetch(`${API_BASE}/api/chat/history/${caseId}`, {
     method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: await jsonAuthHeaders(),
   });
 
   if (!response.ok) {
@@ -27,9 +26,7 @@ export async function getChatHistory(caseId: string): Promise<ChatMessage[]> {
 export async function getAIAnalysis(caseId: string): Promise<AIAnalysis> {
   const response = await fetch(`${API_BASE}/api/ai/analyze/${caseId}`, {
     method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: await jsonAuthHeaders(),
   });
 
   if (!response.ok) {
@@ -57,7 +54,7 @@ export async function streamChat(
 ): Promise<string> {
   const response = await fetch(`${API_BASE}/ai/chat`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: await jsonAuthHeaders(),
     body: JSON.stringify(request),
     signal,
   });

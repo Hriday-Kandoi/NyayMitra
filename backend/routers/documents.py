@@ -1,8 +1,9 @@
 from typing import Literal
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
 from backend.core.config import config
+from backend.core.rate_limit import DOCUMENT_LIMIT, limited_user
 from backend.models.document import DocumentSummaryResponse
 from backend.services.documents.summarizer import MAX_BYTES, DocumentError, summarize_upload
 
@@ -13,6 +14,7 @@ router = APIRouter(prefix="/documents", tags=["Documents"])
 async def summarize(
     file: UploadFile = File(...),
     language: Literal["en", "hi"] = Form("en"),
+    uid: str = Depends(limited_user(DOCUMENT_LIMIT)),
 ) -> DocumentSummaryResponse:
     """Upload a PDF or image of a legal document; get a plain-language summary."""
     if not config.GEMINI_API_KEY:
