@@ -144,3 +144,12 @@ export interface PrecedentSearchResponse {
   source: "indiankanoon" | "sample";
   results: Precedent[];
 }
+
+/**
+ * Hearing reminders (GET/PUT /alerts/settings)
+ */
+export interface AlertSettings {
+  email_enabled: boolean;
+  email: string | null;
+  days_before: number[];
+}

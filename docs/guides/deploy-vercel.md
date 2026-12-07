@@ -25,6 +25,9 @@ Deploy the **backend first**, because the frontend needs its URL.
    | `CORS_ORIGINS` | the frontend URL, e.g. `https://nyaymitra.vercel.app` (fill in after step 2, then redeploy) |
    | `CORS_ORIGIN_REGEX` | optional, for preview deploys: `https://nyaymitra-.*\.vercel\.app` |
    | `NODE_ENV` | `production` |
+   | `CRON_SECRET` | any long random string (Vercel Cron sends it to `/alerts/run`) |
+   | `RESEND_API_KEY` | optional: from https://resend.com, to actually email hearing reminders |
+   | `REMINDER_FROM_EMAIL` | optional: e.g. `NyayMitra <reminders@yourdomain.com>` once your domain is verified in Resend |
 
 4. Deploy. Check `https://<backend-url>/health` returns `{"status":"ok"}` and `/docs` shows the API.
 5. Settings → Git → **Production Branch** = `master` (the GitHub default branch `main` is old code).
@@ -51,3 +54,10 @@ Deploy the **backend first**, because the frontend needs its URL.
 Firebase console → Firestore Database → **Rules** → replace everything with the contents of
 `firestore.rules` from the repo → **Publish**. Without this, Firestore may be left in
 "test mode", where anyone can read and write every user's data.
+
+## 4. Hearing reminders
+
+`vercel.json` schedules `/alerts/run` daily at 03:30 UTC (9:00 AM IST). Vercel calls it with
+`Authorization: Bearer $CRON_SECRET`. Without `RESEND_API_KEY` the job runs but only logs reminders.
+Resend's test sender (`onboarding@resend.dev`) can only email your own Resend account address;
+verify a domain in Resend to email real users.

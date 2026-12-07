@@ -5,5 +5,11 @@
       "maxDuration": 60,
       "excludeFiles": "{frontend/**,docs/**,shared/**,backend/tests/**,backend/venv/**}"
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/alerts/run",
+      "schedule": "30 3 * * *"
+    }
+  ]
 }
