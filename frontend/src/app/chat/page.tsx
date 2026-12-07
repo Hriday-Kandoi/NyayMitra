@@ -76,7 +76,7 @@ function ChatPageContent() {
             </CardHeader>
             <CardContent className="p-0">
               <div className="h-[500px] md:h-[600px]">
-                <ChatWindow caseId={cnr || undefined} />
+                <ChatWindow cnrNumber={cnr || undefined} />
               </div>
             </CardContent>
           </Card>

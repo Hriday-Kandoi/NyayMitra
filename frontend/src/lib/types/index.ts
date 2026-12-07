@@ -77,11 +77,16 @@ export interface ChatResponse extends ApiResponse<ChatMessage> {}
 /**
  * Chat Request
  */
+export interface ChatHistoryItem {
+  role: "user" | "assistant";
+  content: string;
+}
+
+/** Body of POST /ai/chat. Field names are snake_case to match the backend. */
 export interface ChatRequest {
   message: string;
-  caseId?: string;
   cnr_number?: string;
-  conversationHistory?: ChatMessage[];
+  conversation_history?: ChatHistoryItem[];
 }
 
 /**

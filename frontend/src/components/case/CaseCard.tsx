@@ -97,7 +97,7 @@ export function CaseCard({ case: caseData }: CaseCardProps) {
             View Details
           </Button>
         </Link>
-        <Link href={`/chat?caseId=${caseData.id}`} className="flex-1">
+        <Link href={`/chat?cnr=${encodeURIComponent(caseData.caseNumber)}`} className="flex-1">
           <Button variant="secondary" size="sm" className="w-full">
             Ask AI
           </Button>
