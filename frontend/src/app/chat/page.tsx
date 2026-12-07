@@ -5,9 +5,10 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ProtectedRoute } from "@/components/layout/ProtectedRoute";
 import { ChatWindow } from "@/components/ai/ChatWindow";
+import { PrecedentList } from "@/components/precedents/PrecedentList";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { AlertCircle, FileText, MessageSquare, ArrowLeft } from "lucide-react";
+import { AlertCircle, FileText, MessageSquare, ArrowLeft, Gavel } from "lucide-react";
 
 function ChatPageContent() {
   const searchParams = useSearchParams();
@@ -81,6 +82,19 @@ function ChatPageContent() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Related judgments */}
+        <Card>
+          <CardHeader className="bg-[#1A2744]">
+            <h3 className="text-lg font-bold text-white flex items-center gap-2">
+              <Gavel size={20} />
+              Related Court Judgments
+            </h3>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <PrecedentList />
+          </CardContent>
+        </Card>
 
         {/* Legal Disclaimer */}
         <Card className="border-l-4 border-[#E07B39]">
