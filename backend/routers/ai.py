@@ -5,6 +5,7 @@ from typing import Optional, List
 from datetime import datetime
 from backend.services.ai.gemini import chat_with_gemini, generate_json
 from backend.services.case.ecourts import get_mock_case
+from backend.services.precedents.indiankanoon import grounding_for_chat
 from backend.core.config import config
 from firebase_admin import auth, firestore
 
@@ -100,11 +101,14 @@ async def chat(request: ChatRequest):
         for m in request.conversation_history
     ]
 
+    precedents = await grounding_for_chat(request.message)
+
     async def generate():
         async for chunk in chat_with_gemini(
             user_message=request.message,
             case=case,
-            conversation_history=history
+            conversation_history=history,
+            extra_context=precedents,
         ):
             yield chunk
 

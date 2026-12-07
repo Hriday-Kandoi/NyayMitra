@@ -126,3 +126,21 @@ export interface DocumentSummaryResponse {
   language: SummaryLanguage;
   summary: DocumentSummary;
 }
+
+/**
+ * Precedents (GET /precedents/search)
+ */
+export interface Precedent {
+  id: string;
+  title: string;
+  court: string | null;
+  date: string | null;
+  snippet: string;
+  url: string;
+}
+
+export interface PrecedentSearchResponse {
+  query: string;
+  source: "indiankanoon" | "sample";
+  results: Precedent[];
+}

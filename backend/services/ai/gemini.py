@@ -79,9 +79,11 @@ async def chat_with_gemini(
     case: Optional[CaseResponse] = None,
     conversation_history: Optional[list[dict[str, str]]] = None,
     model: Optional[str] = None,
+    extra_context: str = "",
 ) -> AsyncGenerator[str, None]:
-    """Stream a Gemini answer, optionally grounded in a case. Always ends with the disclaimer."""
-    system = SYSTEM_PROMPT + (build_case_context(case) if case else "")
+    """Stream a Gemini answer, optionally grounded in a case and related judgments.
+    Always ends with the disclaimer."""
+    system = SYSTEM_PROMPT + (build_case_context(case) if case else "") + extra_context
     contents = build_contents(conversation_history or [], user_message)
 
     stream = await get_client().aio.models.generate_content_stream(
