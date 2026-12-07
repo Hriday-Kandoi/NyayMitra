@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 from backend.core.config import config
-from backend.routers import case, ai, auth, marketplace, documents, precedents
+from backend.routers import case, ai, auth, marketplace, documents, precedents, alerts
 
 load_dotenv()
 
@@ -36,6 +36,8 @@ app.include_router(marketplace.router)
 app.include_router(documents.router)
 # Court judgments (IndianKanoon)
 app.include_router(precedents.router)
+# Hearing reminders
+app.include_router(alerts.router)
 
 @app.get("/health")
 def health_check():
