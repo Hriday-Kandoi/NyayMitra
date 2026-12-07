@@ -2,36 +2,11 @@ from fastapi import APIRouter, HTTPException, Header, Query
 from typing import Optional, List
 from datetime import datetime
 from backend.models.lawyer import LawyerProfile, Booking, BookingRequest, Review
-import firebase_admin
 from firebase_admin import auth, firestore
 
-# Initialize Firebase Admin SDK if not already done
-FIREBASE_ENABLED = False
-if not firebase_admin._apps:
-    try:
-        from firebase_admin import credentials
-        from backend.core.config import config
-
-        if hasattr(config, 'FIREBASE_SERVICE_ACCOUNT_KEY_PATH') and config.FIREBASE_SERVICE_ACCOUNT_KEY_PATH:
-            cred = credentials.Certificate(config.FIREBASE_SERVICE_ACCOUNT_KEY_PATH)
-            firebase_admin.initialize_app(cred)
-            FIREBASE_ENABLED = True
-            print("✓ Firebase Admin SDK initialized successfully")
-        else:
-            print("⚠ Firebase service account key not configured - using mock mode")
-    except Exception as e:
-        print(f"⚠ Firebase initialization skipped: {str(e)}")
-
+# Firebase is initialised once in backend/core/firebase.py
+from backend.core.firebase import FIREBASE_ENABLED, get_db, verify_firebase_token
 router = APIRouter(prefix="/marketplace", tags=["Marketplace"])
-
-# Safe Firestore client getter
-def get_db():
-    if not FIREBASE_ENABLED:
-        return None
-    try:
-        return firestore.client()
-    except Exception:
-        return None
 
 db = get_db()
 

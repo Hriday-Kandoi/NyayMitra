@@ -20,10 +20,8 @@ app.add_middleware(
 )
 
 # Routers
-# eCourts & Case lookup
+# eCourts lookup (/case) + user case CRUD (/api/cases)
 app.include_router(case.router)
-# User case management (CRUD)
-app.include_router(case.api_router)
 # AI chat (existing)
 app.include_router(ai.router)
 # AI chat history, streaming, analysis (new)
