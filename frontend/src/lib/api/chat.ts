@@ -1,30 +1,6 @@
-import { ChatMessage, ChatRequest, ChatResponse, AIAnalysis, ApiResponse } from "@/lib/types";
+import { ChatMessage, ChatRequest, AIAnalysis, ApiResponse } from "@/lib/types";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-
-/**
- * Send a chat message and get AI response
- */
-export async function sendChatMessage(request: ChatRequest): Promise<ChatMessage> {
-  const response = await fetch(`${API_BASE}/ai/chat`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(request),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Failed to send message: ${response.statusText}`);
-  }
-
-  const data: ChatResponse = await response.json();
-  if (!data.data) {
-    throw new Error("No message data returned");
-  }
-
-  return data.data;
-}
 
 /**
  * Get chat history for a case
@@ -69,22 +45,32 @@ export async function getAIAnalysis(caseId: string): Promise<AIAnalysis> {
 }
 
 /**
- * Stream chat messages (for real-time updates)
+ * Send a message to the AI advisor and stream the answer.
+ * The backend replies with text/plain chunks, so the body is read with a
+ * stream reader (calling response.json() on it fails).
+ * Resolves with the full answer once the stream ends.
  */
-export async function streamChatMessage(
+export async function streamChat(
   request: ChatRequest,
-  onChunk: (chunk: string) => void
-): Promise<void> {
-  const response = await fetch(`${API_BASE}/api/chat/stream`, {
+  onChunk: (chunk: string) => void,
+  signal?: AbortSignal
+): Promise<string> {
+  const response = await fetch(`${API_BASE}/ai/chat`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(request),
+    signal,
   });
 
   if (!response.ok) {
-    throw new Error(`Failed to stream message: ${response.statusText}`);
+    let detail = response.statusText;
+    try {
+      const body: { detail?: string } = await response.json();
+      if (body.detail) detail = body.detail;
+    } catch {
+      // body was not JSON; keep statusText
+    }
+    throw new Error(`AI advisor unavailable: ${detail}`);
   }
 
   const reader = response.body?.getReader();
@@ -93,15 +79,20 @@ export async function streamChatMessage(
   }
 
   const decoder = new TextDecoder();
-  let done = false;
-
-  while (!done) {
-    const { value, done: streamDone } = await reader.read();
-    done = streamDone;
-
-    if (value) {
-      const chunk = decoder.decode(value);
+  let full = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    const chunk = decoder.decode(value, { stream: true });
+    if (chunk) {
+      full += chunk;
       onChunk(chunk);
     }
   }
+  const rest = decoder.decode();
+  if (rest) {
+    full += rest;
+    onChunk(rest);
+  }
+  return full;
 }

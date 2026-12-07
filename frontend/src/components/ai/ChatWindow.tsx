@@ -2,16 +2,17 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { ChatMessage, ChatRequest } from "@/lib/types";
-import { sendChatMessage } from "@/lib/api/chat";
+import { streamChat } from "@/lib/api/chat";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 
 interface ChatWindowProps {
-  caseId?: string;
+  /** CNR number of the case to ground answers in (optional). */
+  cnrNumber?: string;
   onMessageSent?: (message: ChatMessage) => void;
 }
 
-export function ChatWindow({ caseId, onMessageSent }: ChatWindowProps) {
+export function ChatWindow({ cnrNumber, onMessageSent }: ChatWindowProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -38,10 +39,17 @@ export function ChatWindow({ caseId, onMessageSent }: ChatWindowProps) {
       role: "user",
       content: messageContent,
       timestamp: new Date().toISOString(),
-      caseId,
+    };
+    const assistantId = `msg-${Date.now()}-ai`;
+    const assistantMessage: ChatMessage = {
+      id: assistantId,
+      role: "assistant",
+      content: "",
+      timestamp: new Date().toISOString(),
     };
 
-    setMessages((prev) => [...prev, userMessage]);
+    const history = messages.map(({ role, content }) => ({ role, content }));
+    setMessages((prev) => [...prev, userMessage, assistantMessage]);
     setInputValue("");
     setIsLoading(true);
     setError(null);
@@ -49,24 +57,28 @@ export function ChatWindow({ caseId, onMessageSent }: ChatWindowProps) {
     try {
       const request: ChatRequest = {
         message: messageContent,
-        caseId,
-        conversationHistory: messages,
+        cnr_number: cnrNumber,
+        conversation_history: history,
       };
 
-      const response = await sendChatMessage(request);
-      const aiDisclaimer =
-        "\n\n---\nThis is legal information, not legal advice. Please consult a licensed advocate for your specific situation.";
-      const responseWithDisclaimer: ChatMessage = {
-        ...response,
-        content: response.content + aiDisclaimer,
-      };
-      setMessages((prev) => [...prev, responseWithDisclaimer]);
-      onMessageSent?.(responseWithDisclaimer);
+      // The backend appends the legal disclaimer to every answer.
+      const full = await streamChat(request, (chunk) => {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantId ? { ...m, content: m.content + chunk } : m
+          )
+        );
+      });
+      onMessageSent?.({ ...assistantMessage, content: full });
     } catch (err: unknown) {
       const errorMessage =
         err instanceof Error ? err.message : "Failed to send message";
       setError(errorMessage);
-      setMessages((prev) => prev.slice(0, -1));
+      // Drop the unanswered pair and give the text back so the user can retry.
+      setMessages((prev) =>
+        prev.filter((m) => m.id !== assistantId && m.id !== userMessage.id)
+      );
+      setInputValue(messageContent);
     } finally {
       setIsLoading(false);
     }
@@ -97,7 +109,9 @@ export function ChatWindow({ caseId, onMessageSent }: ChatWindowProps) {
           </div>
         )}
 
-        {messages.map((message) => (
+        {messages
+          .filter((m) => m.role === "user" || m.content)
+          .map((message) => (
           <div
             key={message.id}
             className={`flex gap-3 ${
@@ -125,7 +139,7 @@ export function ChatWindow({ caseId, onMessageSent }: ChatWindowProps) {
           </div>
         ))}
 
-        {isLoading && (
+        {isLoading && messages[messages.length - 1]?.content === "" && (
           <div className="flex gap-3 justify-start">
             <div className="bg-gray-100 text-gray-900 rounded-lg rounded-bl-none px-4 py-2">
               <div className="flex gap-1">
